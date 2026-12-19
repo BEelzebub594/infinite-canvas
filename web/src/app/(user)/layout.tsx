@@ -10,7 +10,7 @@ import { fetchUserConfig } from "@/services/api/user-config";
 import { useUserStore } from "@/stores/use-user-store";
 
 const protectedPrefixes = ["/asset-library"];
-const allowedPrefixes = ["/image", "/prompts", "/assets", "/login"];
+const allowedPrefixes = ["/image", "/prompts", "/assets"];
 
 export default function UserLayout({ children }: { children: ReactNode }) {
     const pathname = usePathname();
@@ -18,19 +18,25 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     const user = useUserStore((state) => state.user);
     const isReady = useUserStore((state) => state.isReady);
     const wasLoggedOutRef = useRef(false);
+    const isLoginPage = pathname === "/login";
     const isCanvasEditor = /^\/canvas\/[^/]+/.test(pathname);
     const isProtectedPage = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-    const isAllowedPage = pathname === "/" || allowedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+    const isAllowedPage = allowedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
     useEffect(() => {
-        if (isAllowedPage) return;
-        router.replace("/image");
-    }, [isAllowedPage, router]);
-
-    useEffect(() => {
-        if (!isReady || !isProtectedPage || user) return;
-        router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
-    }, [isProtectedPage, isReady, pathname, router, user]);
+        if (!isReady) return;
+        if (!user) {
+            if (!isLoginPage) router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+            return;
+        }
+        if (isLoginPage) {
+            router.replace("/image");
+            return;
+        }
+        if (!isAllowedPage) {
+            router.replace("/image");
+        }
+    }, [isAllowedPage, isLoginPage, isReady, pathname, router, user]);
 
     useEffect(() => {
         if (!isReady) return;
@@ -59,12 +65,22 @@ export default function UserLayout({ children }: { children: ReactNode }) {
         }).catch(() => { });
     }, [isReady, user]);
 
+    if (isLoginPage) {
+        return (
+            <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{user ? null : children}</div>
+            </div>
+        );
+    }
+
+    const canRender = isReady && !!user && isAllowedPage && !(isProtectedPage && !user);
+
     return (
         <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
             {!isCanvasEditor && <AnnouncementBanner />}
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
                 {!isCanvasEditor && <AppSidebar />}
-                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{!isAllowedPage || (isProtectedPage && (!isReady || !user)) ? null : children}</div>
+                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{canRender ? children : null}</div>
             </div>
             <AppConfigModal />
         </div>
