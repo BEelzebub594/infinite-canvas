@@ -1,6 +1,6 @@
 "use client";
 
-import { LockOutlined, UserOutlined } from "@ant-design/icons";
+import { KeyOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
 import { App, Button, Form, Input, Segmented, Space } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -13,6 +13,7 @@ type LoginFormValues = {
     username: string;
     password: string;
     confirmPassword?: string;
+    inviteCode?: string;
 };
 
 // 仅放行站内相对路径，拦截开放重定向。浏览器会忽略 URL 中的 Tab/换行/回车，并把
@@ -74,7 +75,10 @@ function LoginContent() {
                 return;
             }
             const action = mode === "register" ? register : login;
-            const user = await action({ username: values.username, password: values.password });
+            const payload = mode === "register"
+                ? { username: values.username, password: values.password, inviteCode: (values.inviteCode || "").trim() }
+                : { username: values.username, password: values.password };
+            const user = await action(payload);
             message.success(mode === "register" ? "注册成功" : "登录成功");
             router.replace(redirect);
             router.refresh();
@@ -115,6 +119,11 @@ function LoginContent() {
                     <Form.Item name="password" label={<span className="font-medium text-stone-800 dark:text-stone-200">密码</span>} rules={[{ required: true, message: "请输入密码" }]}>
                         <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
                     </Form.Item>
+                    {mode === "register" ? (
+                        <Form.Item name="inviteCode" label={<span className="font-medium text-stone-800 dark:text-stone-200">邀请码</span>} rules={[{ required: true, message: "请输入邀请码" }]}>
+                            <Input prefix={<KeyOutlined />} placeholder="管理员提供的邀请码" autoComplete="off" />
+                        </Form.Item>
+                    ) : null}
                     {mode === "register" ? (
                         <Form.Item name="confirmPassword" label={<span className="font-medium text-stone-800 dark:text-stone-200">确认密码</span>} rules={[{ required: true, message: "请再次输入密码" }]}>
                             <Input.Password prefix={<LockOutlined />} autoComplete="new-password" />

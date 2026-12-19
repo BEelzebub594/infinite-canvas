@@ -16,8 +16,14 @@ type loginRequest struct {
 }
 
 type registerRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username   string `json:"username"`
+	Password   string `json:"password"`
+	InviteCode string `json:"inviteCode"`
+}
+
+type createInviteCodesRequest struct {
+	Count int    `json:"count"`
+	Note  string `json:"note"`
 }
 
 type saveUserRequest struct {
@@ -37,7 +43,7 @@ type adjustUserCreditsRequest struct {
 func Register(w http.ResponseWriter, r *http.Request) {
 	var request registerRequest
 	_ = json.NewDecoder(r.Body).Decode(&request)
-	session, err := service.Register(request.Username, request.Password)
+	session, err := service.Register(request.Username, request.Password, request.InviteCode)
 	if err != nil {
 		FailError(w, err)
 		return
@@ -175,6 +181,34 @@ func loginRedirect(r *http.Request, redirect string, token string, message strin
 		values.Set("redirect", redirect)
 	}
 	return service.RequestOrigin(r) + "/login?" + values.Encode()
+}
+
+func AdminInviteCodes(w http.ResponseWriter, r *http.Request) {
+	list, err := service.ListInviteCodes()
+	if err != nil {
+		FailError(w, err)
+		return
+	}
+	OK(w, list)
+}
+
+func AdminCreateInviteCodes(w http.ResponseWriter, r *http.Request) {
+	var request createInviteCodesRequest
+	_ = json.NewDecoder(r.Body).Decode(&request)
+	created, err := service.CreateInviteCodes(request.Count, request.Note)
+	if err != nil {
+		FailError(w, err)
+		return
+	}
+	OK(w, created)
+}
+
+func AdminDeleteInviteCode(w http.ResponseWriter, r *http.Request, id string) {
+	if err := service.DeleteInviteCode(id); err != nil {
+		FailError(w, err)
+		return
+	}
+	OK(w, true)
 }
 
 func AdminDeleteUser(w http.ResponseWriter, r *http.Request, id string) {

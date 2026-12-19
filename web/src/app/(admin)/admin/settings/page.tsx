@@ -53,7 +53,7 @@ const emptySettings: AdminSettings = {
             allowCustomChannel: true,
             allowUserRemoteChannel: false,
         },
-        auth: { allowRegister: true, linuxDo: { enabled: false } },
+        auth: { allowRegister: true, requireInviteCode: true, linuxDo: { enabled: false } },
         storage: { mode: "local_indexeddb", allowUserProvider: false },
     },
     private: { channels: [], promptSync: { enabled: true, cron: "0 0 * * *" }, aiLog: { localDirectReportEnabled: false, cleanup: { enabled: false, retentionDays: 14, cron: "0 3 * * *" } }, auth: { linuxDo: { clientId: "", clientSecret: "" } }, storage: { mode: "local_indexeddb", allowUserProvider: false, allowUserGlobalProvider: true, autoSyncAllAssets: false, providers: [], roundRobinCursor: 0, capacityCheck: { enabled: false, cron: "0 */6 * * *" }, capacityLimitBytes: 9 * 1024 * 1024 * 1024 } },
@@ -790,6 +790,9 @@ export default function AdminSettingsPage() {
                                     <Form.Item name={["public", "auth", "allowRegister"]} valuePropName="checked" style={{ marginBottom: 0 }}>
                                         <SettingSwitchCard title="允许用户注册" description="关闭后隐藏注册入口，注册接口也会拒绝新用户创建。" />
                                     </Form.Item>
+                                    <Form.Item name={["public", "auth", "requireInviteCode"]} valuePropName="checked" style={{ marginBottom: 0 }}>
+                                        <SettingSwitchCard title="注册需要邀请码" description="开启后新用户注册必须填写邀请码，邀请码在「邀请码」页面生成，每个只能使用一次。" />
+                                    </Form.Item>
                                 </div>
                                 <div className="space-y-4 rounded-xl border border-stone-200 bg-stone-50/60 p-4 dark:border-stone-800 dark:bg-stone-900/40">
                                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1246,6 +1249,7 @@ function normalizePublicSetting(setting: Partial<AdminSettings["public"]> = {}):
         },
         auth: {
             allowRegister: setting.auth?.allowRegister !== false,
+            requireInviteCode: setting.auth?.requireInviteCode !== false,
             linuxDo: {
                 enabled: setting.auth?.linuxDo?.enabled === true,
             },

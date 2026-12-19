@@ -62,7 +62,7 @@ func EnsureDefaultAdmin() error {
 	return err
 }
 
-func Register(username string, password string) (model.AuthSession, error) {
+func Register(username string, password string, inviteCode string) (model.AuthSession, error) {
 	settings, err := repository.GetSettings()
 	if err != nil {
 		return model.AuthSession{}, err
@@ -70,6 +70,14 @@ func Register(username string, password string) (model.AuthSession, error) {
 	normalizedSettings := normalizeSettings(settings)
 	if normalizedSettings.Public.Auth.AllowRegister != nil && !*normalizedSettings.Public.Auth.AllowRegister {
 		return model.AuthSession{}, safeMessageError{message: "当前未开放注册"}
+	}
+	requireInvite := requireInviteCodeEnabled(normalizedSettings)
+	var invite model.InviteCode
+	if requireInvite {
+		invite, err = ValidateInviteCode(inviteCode)
+		if err != nil {
+			return model.AuthSession{}, err
+		}
 	}
 	username = strings.TrimSpace(username)
 	if strings.ContainsAny(username, " \t\r\n") {
@@ -88,8 +96,18 @@ func Register(username string, password string) (model.AuthSession, error) {
 	if err != nil {
 		return model.AuthSession{}, err
 	}
+	userID := newID("user")
+	if requireInvite {
+		consumed, err := repository.ConsumeInviteCode(invite.ID, userID, now())
+		if err != nil {
+			return model.AuthSession{}, err
+		}
+		if !consumed {
+			return model.AuthSession{}, safeMessageError{message: "邀请码已被使用"}
+		}
+	}
 	user, err := repository.SaveUser(model.User{
-		ID:        newID("user"),
+		ID:        userID,
 		Username:  username,
 		Password:  hash,
 		Role:      model.UserRoleUser,
@@ -98,6 +116,9 @@ func Register(username string, password string) (model.AuthSession, error) {
 		UpdatedAt: now(),
 	})
 	if err != nil {
+		if requireInvite {
+			_ = repository.ReleaseInviteCode(invite.ID)
+		}
 		return model.AuthSession{}, err
 	}
 	return newSession(user)
@@ -176,6 +197,9 @@ func LoginWithLinuxDo(r *http.Request, code string, state string) (model.AuthSes
 	if !ok {
 		if settings.Public.Auth.AllowRegister != nil && !*settings.Public.Auth.AllowRegister {
 			return model.AuthSession{}, redirect, safeMessageError{message: "当前未开放注册"}
+		}
+		if requireInviteCodeEnabled(settings) {
+			return model.AuthSession{}, redirect, safeMessageError{message: "当前仅支持邀请码注册，请使用用户名密码注册并填写邀请码"}
 		}
 		user = model.User{
 			ID:          newID("user"),

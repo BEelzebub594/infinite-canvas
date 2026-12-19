@@ -148,6 +148,11 @@ func New() *gin.Engine {
 	admin.DELETE("/users/:id", func(c *gin.Context) {
 		handler.AdminDeleteUser(c.Writer, c.Request, c.Param("id"))
 	})
+	admin.GET("/invite-codes", gin.WrapF(handler.AdminInviteCodes))
+	admin.POST("/invite-codes", gin.WrapF(handler.AdminCreateInviteCodes))
+	admin.DELETE("/invite-codes/:id", func(c *gin.Context) {
+		handler.AdminDeleteInviteCode(c.Writer, c.Request, c.Param("id"))
+	})
 	admin.GET("/credit-logs", gin.WrapF(handler.AdminCreditLogs))
 	admin.POST("/credit-logs", gin.WrapF(handler.AdminSaveCreditLog))
 	admin.DELETE("/credit-logs/:id", func(c *gin.Context) {

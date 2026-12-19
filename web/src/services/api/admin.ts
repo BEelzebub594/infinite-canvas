@@ -254,10 +254,26 @@ export type AdminPublicModelChannelInfo = {
     workflows?: WorkflowSummary[];
 };
 
+export type AdminInviteCode = {
+    id: string;
+    code: string;
+    note: string;
+    usedBy: string;
+    usedAt: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type AdminInviteCodeListResponse = {
+    items: AdminInviteCode[];
+    total: number;
+};
+
 export type AdminPublicSettings = {
     modelChannel: AdminPublicModelChannelSettings;
     auth: {
         allowRegister: boolean;
+        requireInviteCode: boolean;
         linuxDo: {
             enabled: boolean;
         };
@@ -356,6 +372,18 @@ export async function fetchAdminAICallLogs(token: string, query: AdminUserQuery 
 
 export async function deleteAdminAICallLogs(token: string, olderThanDays = 7) {
     return apiDelete<{ removedFiles: number }>(`/api/admin/ai-logs?olderThanDays=${encodeURIComponent(String(olderThanDays))}`, token);
+}
+
+export async function fetchAdminInviteCodes(token: string) {
+    return apiGet<AdminInviteCodeListResponse>("/api/admin/invite-codes", undefined, token);
+}
+
+export async function createAdminInviteCodes(token: string, payload: { count: number; note?: string }) {
+    return apiPost<AdminInviteCode[]>("/api/admin/invite-codes", payload, token);
+}
+
+export async function deleteAdminInviteCode(token: string, id: string) {
+    return apiDelete<boolean>(`/api/admin/invite-codes/${encodeURIComponent(id)}`, token);
 }
 
 export type AdminSettings = {
