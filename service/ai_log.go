@@ -2,10 +2,12 @@ package service
 
 import (
 	"bufio"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"html"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -59,7 +61,7 @@ type AICallLogInput struct {
 }
 
 func SaveAICallLog(input AICallLogInput) {
-	responseBody := normalizeAICallResponseLog(input.ResponseBody, input.Error)
+	responseBody := normalizeAICallResponseLog(replaceAILogImages(input.ResponseBody), input.Error)
 	failed := strings.TrimSpace(input.Error) != ""
 	failure := &failed
 	if input.OutcomeKnown {
@@ -139,7 +141,138 @@ func DeleteAICallLogsOlderThan(days int) (int, error) {
 		}
 		removed++
 	}
+	if entries, err := os.ReadDir(aiLogImageDir()); err == nil {
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue
+			}
+			info, err := entry.Info()
+			if err == nil && !info.ModTime().After(cutoff) {
+				_ = os.Remove(filepath.Join(aiLogImageDir(), entry.Name()))
+			}
+		}
+	}
 	return removed, nil
+}
+
+// aiLogImageDir 返回 AI 日志图片保存目录。
+func aiLogImageDir() string {
+	dir := strings.TrimSpace(config.Cfg.AILogDir)
+	if dir == "" {
+		dir = filepath.Join("data", "logs", "ai-calls")
+	}
+	return filepath.Join(dir, "images")
+}
+
+// AILogImagePath 校验并返回日志图片的磁盘路径。
+func AILogImagePath(name string) (string, bool) {
+	name = strings.TrimSpace(name)
+	if name == "" || strings.Contains(name, "..") || strings.ContainsAny(name, "/\\") {
+		return "", false
+	}
+	for _, char := range name {
+		if !(char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || char == '-' || char == '_' || char == '.') {
+			return "", false
+		}
+	}
+	return filepath.Join(aiLogImageDir(), name), true
+}
+
+func saveAILogImage(b64 string, mimeHint string) (string, bool) {
+	raw := strings.TrimSpace(b64)
+	if len(raw) < 256 {
+		return "", false
+	}
+	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(strings.ReplaceAll(raw, "\n", "")))
+	if err != nil {
+		decoded, err = base64.RawStdEncoding.DecodeString(raw)
+		if err != nil || len(decoded) < 128 {
+			return "", false
+		}
+	}
+	if len(decoded) < 128 {
+		return "", false
+	}
+	ext := ".png"
+	detected := http.DetectContentType(decoded)
+	switch {
+	case strings.HasPrefix(detected, "image/png"):
+		ext = ".png"
+	case strings.HasPrefix(detected, "image/jpeg"):
+		ext = ".jpg"
+	case strings.HasPrefix(detected, "image/webp"):
+		ext = ".webp"
+	case strings.HasPrefix(detected, "image/gif"):
+		ext = ".gif"
+	case strings.Contains(strings.ToLower(mimeHint), "jpeg"):
+		ext = ".jpg"
+	}
+	dir := aiLogImageDir()
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return "", false
+	}
+	name := uuid.NewString() + ext
+	if err := os.WriteFile(filepath.Join(dir, name), decoded, 0644); err != nil {
+		return "", false
+	}
+	return name, true
+}
+
+// replaceAILogImages 把响应/请求中的 base64 图片落盘，日志里只保留访问地址。
+func replaceAILogImages(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if len(trimmed) < 512 || (!strings.Contains(trimmed, "b64_json") && !strings.Contains(trimmed, "base64,")) {
+		return raw
+	}
+	var payload any
+	if err := json.Unmarshal([]byte(trimmed), &payload); err != nil {
+		return raw
+	}
+	changed := false
+	var walk func(value any, mimeHint string)
+	walk = func(value any, mimeHint string) {
+		switch typed := value.(type) {
+		case map[string]any:
+			hint := mimeHint
+			if mime, ok := typed["mime_type"].(string); ok && strings.TrimSpace(mime) != "" {
+				hint = mime
+			}
+			for key, item := range typed {
+				if text, ok := item.(string); ok {
+					if key == "b64_json" && len(text) > 512 {
+						if name, ok := saveAILogImage(text, hint); ok {
+							typed[key] = "/api/ai-log-image/" + name
+							changed = true
+							continue
+						}
+					}
+					if strings.HasPrefix(text, "data:image/") {
+						if idx := strings.Index(text, ";base64,"); idx > 5 {
+							dataMime := strings.TrimPrefix(text[:idx], "data:")
+							if name, ok := saveAILogImage(text[idx+len(";base64,"):], dataMime); ok {
+								typed[key] = "/api/ai-log-image/" + name
+								changed = true
+								continue
+							}
+						}
+					}
+				}
+				walk(item, hint)
+			}
+		case []any:
+			for index := range typed {
+				walk(typed[index], mimeHint)
+			}
+		}
+	}
+	walk(payload, "")
+	if !changed {
+		return raw
+	}
+	if encoded, err := json.MarshalIndent(payload, "", "  "); err == nil {
+		return string(encoded)
+	}
+	return raw
 }
 
 func StartAILogCleanupScheduler() {

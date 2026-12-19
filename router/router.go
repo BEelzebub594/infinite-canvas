@@ -130,6 +130,9 @@ func New() *gin.Engine {
 	v1.GET("/user-data/assets", gin.WrapF(handler.UserAssetData))
 	v1.POST("/user-data/assets", gin.WrapF(handler.SaveUserAssetData))
 	api.GET("/proxy-image", gin.WrapF(handler.ProxyImage))
+	api.GET("/ai-log-image/:name", func(c *gin.Context) {
+		handler.AILogImage(c.Writer, c.Request, c.Param("name"))
+	})
 	api.GET("/prompts", middleware.OptionalAuth, gin.WrapF(handler.Prompts))
 	api.GET("/prompt-categories", gin.WrapF(handler.PromptCategories))
 	api.GET("/agent-skills", gin.WrapF(handler.AgentSkills))

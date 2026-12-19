@@ -181,9 +181,36 @@ export default function AdminAICallLogsPage() {
 }
 
 function LogBlock({ value }: { value: string }) {
+    const images = useMemo(() => extractLogImages(value), [value]);
     return (
-        <pre className="max-h-[72vh] whitespace-pre-wrap break-words overflow-auto rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs leading-5 text-stone-700 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200">{value || "-"}</pre>
+        <div className="space-y-3">
+            {images.length ? (
+                <div className="flex flex-wrap gap-3">
+                    {images.map((src, index) => (
+                        <a key={`${src}-${index}`} href={src} target="_blank" rel="noreferrer" title="点击查看原图">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={src} alt={`image ${index + 1}`} className="max-h-[420px] max-w-full rounded-lg border border-stone-200 object-contain dark:border-stone-800" />
+                        </a>
+                    ))}
+                </div>
+            ) : null}
+            <pre className="max-h-[72vh] whitespace-pre-wrap break-words overflow-auto rounded-lg border border-stone-200 bg-stone-50 p-3 text-xs leading-5 text-stone-700 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200">{value || "-"}</pre>
+        </div>
     );
+}
+
+function extractLogImages(value: string): string[] {
+    if (!value) return [];
+    const images: string[] = [];
+    for (const match of value.matchAll(/\/api\/ai-log-image\/[A-Za-z0-9._-]+/g)) {
+        const src = match[0];
+        if (!images.includes(src)) images.push(src);
+    }
+    for (const match of value.matchAll(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]{100,}/g)) {
+        const src = match[0];
+        if (!images.includes(src)) images.push(src);
+    }
+    return images;
 }
 
 function formatTime(value: string) {
