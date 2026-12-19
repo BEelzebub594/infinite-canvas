@@ -26,17 +26,14 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!isReady) return;
         if (!user) {
-            if (!isLoginPage) router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+            if (!isLoginPage) window.location.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
             return;
         }
-        if (isLoginPage) {
-            router.replace("/image");
-            return;
-        }
+        if (isLoginPage) return;
         if (!isAllowedPage) {
-            router.replace("/image");
+            window.location.replace("/image");
         }
-    }, [isAllowedPage, isLoginPage, isReady, pathname, router, user]);
+    }, [isAllowedPage, isLoginPage, isReady, pathname, user]);
 
     useEffect(() => {
         if (!isReady) return;
@@ -68,7 +65,7 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     if (isLoginPage) {
         return (
             <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{user ? null : children}</div>
+                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{children}</div>
             </div>
         );
     }

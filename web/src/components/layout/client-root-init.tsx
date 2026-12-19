@@ -43,8 +43,8 @@ export function ClientRootInit({ children }: { children: ReactNode }) {
     }, [loadPublicSettings]);
 
     useEffect(() => {
-        if (!isLoginPage) void hydrateUser();
-    }, [hydrateUser, isLoginPage]);
+        void hydrateUser();
+    }, [hydrateUser]);
     useEffect(() => {
         if (!isLoginPage) void useChannelTranslationStore.getState().load(user?.id || "guest");
     }, [isLoginPage, user?.id]);

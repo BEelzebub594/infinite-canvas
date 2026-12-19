@@ -2,7 +2,7 @@
 
 import { KeyOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
 import { App, Button, Form, Input, Segmented, Space } from "antd";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { fetchCurrentUser } from "@/services/api/auth";
@@ -36,8 +36,9 @@ export default function LoginPage() {
 
 function LoginContent() {
     const { message } = App.useApp();
-    const router = useRouter();
     const searchParams = useSearchParams();
+    const user = useUserStore((state) => state.user);
+    const isReady = useUserStore((state) => state.isReady);
     const login = useUserStore((state) => state.login);
     const register = useUserStore((state) => state.register);
     const setSession = useUserStore((state) => state.setSession);
@@ -47,17 +48,20 @@ function LoginContent() {
     const redirect = safeRedirect(searchParams.get("redirect"));
 
     useEffect(() => {
+        if (!isReady || !user) return;
+        window.location.replace(redirect);
+    }, [isReady, redirect, user]);
+
+    useEffect(() => {
         const token = searchParams.get("token");
         const error = searchParams.get("error");
         if (error) message.error(error);
         if (!token) return;
-        void fetchCurrentUser(token).then((user) => {
-            setSession(token, user);
+        void fetchCurrentUser(token).then((currentUser) => {
+            setSession(token, currentUser);
             message.success("登录成功");
-            router.replace(redirect);
-            router.refresh();
         });
-    }, [message, redirect, router, searchParams, setSession]);
+    }, [message, searchParams, setSession]);
 
     useEffect(() => {
         if (!allowRegister && mode === "register") setMode("login");
@@ -77,10 +81,8 @@ function LoginContent() {
             const payload = mode === "register"
                 ? { username: values.username, password: values.password, inviteCode: (values.inviteCode || "").trim() }
                 : { username: values.username, password: values.password };
-            const user = await action(payload);
+            await action(payload);
             message.success(mode === "register" ? "注册成功" : "登录成功");
-            router.replace(redirect);
-            router.refresh();
         } catch (error) {
             message.error(error instanceof Error ? error.message : "登录失败");
         }
