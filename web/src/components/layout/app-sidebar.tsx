@@ -13,8 +13,8 @@ import { useConfigStore } from "@/stores/use-config-store";
 
 const SIDEBAR_COLLAPSED_KEY = "infinite-canvas:sidebar-collapsed";
 const navigationGroups = [
-    { label: "", links: navigationTools.filter(({ slug }) => slug === "canvas" || slug === "assets") },
     { label: "创作工具", links: navigationTools.filter(({ slug }) => slug !== "canvas" && slug !== "assets") },
+    { label: "", links: navigationTools.filter(({ slug }) => slug === "canvas" || slug === "assets") },
 ];
 const navItemClass = "flex min-h-10 w-full items-center gap-3 overflow-hidden rounded-md px-3 text-sm text-muted-foreground transition-colors [&_svg]:size-4 [&_svg]:shrink-0";
 

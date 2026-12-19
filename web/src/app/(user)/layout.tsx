@@ -10,6 +10,7 @@ import { fetchUserConfig } from "@/services/api/user-config";
 import { useUserStore } from "@/stores/use-user-store";
 
 const protectedPrefixes = ["/asset-library"];
+const allowedPrefixes = ["/image", "/prompts", "/assets", "/login"];
 
 export default function UserLayout({ children }: { children: ReactNode }) {
     const pathname = usePathname();
@@ -19,6 +20,12 @@ export default function UserLayout({ children }: { children: ReactNode }) {
     const wasLoggedOutRef = useRef(false);
     const isCanvasEditor = /^\/canvas\/[^/]+/.test(pathname);
     const isProtectedPage = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+    const isAllowedPage = pathname === "/" || allowedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+    useEffect(() => {
+        if (isAllowedPage) return;
+        router.replace("/image");
+    }, [isAllowedPage, router]);
 
     useEffect(() => {
         if (!isReady || !isProtectedPage || user) return;
@@ -57,7 +64,7 @@ export default function UserLayout({ children }: { children: ReactNode }) {
             {!isCanvasEditor && <AnnouncementBanner />}
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
                 {!isCanvasEditor && <AppSidebar />}
-                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{isProtectedPage && (!isReady || !user) ? null : children}</div>
+                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{!isAllowedPage || (isProtectedPage && (!isReady || !user)) ? null : children}</div>
             </div>
             <AppConfigModal />
         </div>
