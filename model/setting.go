@@ -153,9 +153,10 @@ type PublicStorageConfig struct {
 }
 
 type PublicAuthSetting struct {
-	AllowRegister     *bool                    `json:"allowRegister"`
-	RequireInviteCode *bool                    `json:"requireInviteCode"`
-	LinuxDo           PublicLinuxDoAuthSetting `json:"linuxDo"`
+	AllowRegister      *bool                    `json:"allowRegister"`
+	RequireInviteCode  *bool                    `json:"requireInviteCode"`
+	InviteBonusCredits *float64                 `json:"inviteBonusCredits"`
+	LinuxDo            PublicLinuxDoAuthSetting `json:"linuxDo"`
 }
 
 type PublicLinuxDoAuthSetting struct {

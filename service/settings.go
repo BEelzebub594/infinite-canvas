@@ -218,6 +218,10 @@ func normalizePublicSettingWithChannels(setting model.PublicSetting, channels []
 		enabled := true
 		setting.Auth.RequireInviteCode = &enabled
 	}
+	if setting.Auth.InviteBonusCredits == nil || *setting.Auth.InviteBonusCredits < 0 {
+		credits := 100.0
+		setting.Auth.InviteBonusCredits = &credits
+	}
 	setting.ModelChannel.AvailableModels = filterEnabledModels(setting.ModelChannel.AvailableModels, enabledChannelModels(channels))
 	workflows := []string{}
 	for _, channel := range channels {

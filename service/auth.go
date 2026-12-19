@@ -106,11 +106,16 @@ func Register(username string, password string, inviteCode string) (model.AuthSe
 			return model.AuthSession{}, safeMessageError{message: "邀请码已被使用"}
 		}
 	}
+	inviteBonus := 0.0
+	if requireInvite && normalizedSettings.Public.Auth.InviteBonusCredits != nil {
+		inviteBonus = normalizeCredits(*normalizedSettings.Public.Auth.InviteBonusCredits)
+	}
 	user, err := repository.SaveUser(model.User{
 		ID:        userID,
 		Username:  username,
 		Password:  hash,
 		Role:      model.UserRoleUser,
+		Credits:   inviteBonus,
 		Status:    model.UserStatusActive,
 		CreatedAt: now(),
 		UpdatedAt: now(),
@@ -120,6 +125,17 @@ func Register(username string, password string, inviteCode string) (model.AuthSe
 			_ = repository.ReleaseInviteCode(invite.ID)
 		}
 		return model.AuthSession{}, err
+	}
+	if inviteBonus > 0 {
+		_, _ = repository.SaveCreditLog(model.CreditLog{
+			ID:        newID("credit"),
+			UserID:    user.ID,
+			Type:      model.CreditLogTypeAdminAdjust,
+			Amount:    inviteBonus,
+			Balance:   inviteBonus,
+			Remark:    "邀请码注册赠送",
+			CreatedAt: now(),
+		})
 	}
 	return newSession(user)
 }

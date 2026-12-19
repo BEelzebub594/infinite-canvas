@@ -274,6 +274,7 @@ export type AdminPublicSettings = {
     auth: {
         allowRegister: boolean;
         requireInviteCode: boolean;
+        inviteBonusCredits: number;
         linuxDo: {
             enabled: boolean;
         };
