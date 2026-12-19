@@ -1,6 +1,9 @@
 # 编译独立 ComfyUI Bridge 下载产物。
 FROM golang:1.25-alpine AS bridge-build
 
+ENV GOPROXY=https://goproxy.cn,direct \
+    GOSUMDB=sum.golang.google.cn
+
 WORKDIR /app/canvas-agent/native/comfy-bridge
 COPY canvas-agent/native/comfy-bridge ./
 RUN mkdir -p /bridge && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /bridge/InfiniteCanvas-ComfyBridge.exe . \
@@ -24,6 +27,9 @@ RUN bun run build
 # 构建 Go 后端入口。
 FROM golang:1.25-alpine AS api-build
 
+ENV GOPROXY=https://goproxy.cn,direct \
+    GOSUMDB=sum.golang.google.cn
+
 WORKDIR /app
 COPY go.mod go.sum ./
 COPY config ./config
@@ -39,7 +45,7 @@ RUN go build -o /server .
 FROM --platform=$BUILDPLATFORM alpine:3.22 AS video-ffmpeg-download
 
 ARG TARGETARCH
-RUN apk add --no-cache curl ca-certificates
+RUN sed -i 's#https://dl-cdn.alpinelinux.org#https://mirrors.tuna.tsinghua.edu.cn#g' /etc/apk/repositories && apk add --no-cache curl ca-certificates
 COPY service/canvas_ffmpeg_assets.txt /tmp/ffmpeg-assets.txt
 RUN set -- $(awk -v target="linux/$TARGETARCH" '$1 == target { print $2, $3, $4; exit }' /tmp/ffmpeg-assets.txt) \
     && test "$#" -eq 3 \
