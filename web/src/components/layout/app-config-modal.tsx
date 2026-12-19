@@ -1,7 +1,7 @@
 "use client";
 
 import { App, Button, Form, Input, Modal, Radio, Segmented, Select, Switch } from "antd";
-import { BookOpen, Database, ExternalLink, HardDrive, LayoutGrid, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { BookOpen, Database, HardDrive, LayoutGrid, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2, Volume2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
@@ -25,7 +25,7 @@ import { geminiTtsVoiceOptions, normalizeGeminiTtsVoice } from "@/lib/gemini-tts
 import { isMiniMaxTtsConfig, miniMaxTtsFormatOptions, normalizeMiniMaxTtsFormat, normalizeMiniMaxTtsSpeed, normalizeMiniMaxTtsVoice } from "@/lib/minimax-tts";
 import { miniMaxTtsVoiceOptions } from "@/lib/minimax-tts-voices";
 import { isMimoPresetTtsModel, isMimoTtsModel, isMimoVoiceCloneModel, isMimoVoiceDesignModel, mimoTtsFormatOptions, mimoTtsVoiceOptions } from "@/lib/mimo-tts";
-import { isWorkflowProtocol, modelChannelApiKeyUrls, modelChannelDefaultBaseUrls, modelChannelProtocolOptions, presetChannelCards } from "@/lib/model-channel";
+import { isWorkflowProtocol, modelChannelDefaultBaseUrls, modelChannelProtocolOptions, presetChannelCards } from "@/lib/model-channel";
 import { startTokenDanceOAuth } from "@/lib/tokendance-oauth";
 import type { WorkflowChannelData, WorkflowEntry } from "@/lib/workflow-channel";
 import { listWorkflowChannels, readWorkflowChannel, replaceWorkflowChannels, saveWorkflowChannel } from "@/services/workflow-channel-storage";
@@ -112,8 +112,6 @@ export function AppConfigModal() {
         ] : []),
     ];
     const activeSection = visibleSections.some((section) => section.key === selectedSection) ? selectedSection : visibleSections[0].key;
-    const activeBaseUrl = activeChannel?.baseUrl.trim().replace(/\/+$/, "") || "";
-    const activeApiKeyUrl = presetChannelCards.find((preset) => preset.protocol === activeChannel?.protocol && preset.baseUrl && preset.baseUrl === activeBaseUrl)?.apiKeyUrl || (activeChannel ? modelChannelApiKeyUrls[activeChannel.protocol] : undefined);
 
     useEffect(() => {
         setParameterTranslation(undefined);
@@ -610,10 +608,6 @@ export function AppConfigModal() {
                                                         </Button>
                                                         {activeChannel.protocol === "tokendance" ? (
                                                             <Button onClick={() => void loginTokenDance(activeChannel.id)}>TokenDance 登录</Button>
-                                                        ) : activeApiKeyUrl ? (
-                                                            <Button icon={<ExternalLink className="size-3.5" />} href={activeApiKeyUrl} target="_blank">
-                                                                获取 Key
-                                                            </Button>
                                                         ) : null}
                                                         <Button danger icon={<Trash2 className="size-3.5" />} disabled={localChannels.length === 1} onClick={() => removeLocalChannel(activeChannel.id)} />
                                                     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 
 import { isWorkflowProtocol, presetChannelCards, protocolFilterOptions, protocolHostLabel, type ModelChannelProtocol, type PresetChannelCard, type ProtocolFilterKey } from "@/lib/model-channel";
@@ -65,7 +65,7 @@ export function ChannelPresetPicker({
                             }`}
                         >
                             {preset.icon ? (
-                                <img src={preset.icon} alt="" className={`size-8 shrink-0 rounded-md object-contain ${preset.invertInDark ? "dark:invert" : ""} ${preset.id === "ucloud" || preset.id === "metaso" ? "dark:bg-stone-100 dark:p-0.5" : ""}`} />
+                                <img src={preset.icon} alt="" className={`size-8 shrink-0 rounded-md object-contain ${preset.invertInDark ? "dark:invert" : ""}`} />
                             ) : (
                                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-stone-100 text-xs font-semibold text-stone-500 dark:bg-stone-800/80 dark:text-stone-400">
                                     {preset.name.slice(0, 1).toUpperCase()}
@@ -82,18 +82,6 @@ export function ChannelPresetPicker({
                                             <span className="rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] text-stone-600 dark:bg-stone-700/80 dark:text-stone-300">工作流</span>
                                         ) : preset.protocol === "tokendance" ? (
                                             <span className="rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] text-stone-600 dark:bg-stone-700/80 dark:text-stone-300">OAuth</span>
-                                        ) : null}
-                                        {preset.apiKeyUrl ? (
-                                            <a
-                                                href={preset.apiKeyUrl}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                title={`获取 ${preset.name} API Key`}
-                                                onClick={(event) => event.stopPropagation()}
-                                                className="inline-flex size-5 items-center justify-center rounded text-stone-400 transition-colors hover:bg-stone-200 hover:text-stone-900 dark:hover:bg-stone-700 dark:hover:text-stone-100"
-                                            >
-                                                <ExternalLink className="size-3" />
-                                            </a>
                                         ) : null}
                                         {matched ? <Check className="size-3.5 text-stone-900 dark:text-stone-100" /> : null}
                                     </div>

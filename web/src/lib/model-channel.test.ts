@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { directAIProviderForProtocol, modelChannelApiKeyUrls, modelChannelDefaultBaseUrls, modelChannelProtocolOptions } from "./model-channel";
+import { directAIProviderForProtocol, modelChannelDefaultBaseUrls, modelChannelProtocolOptions } from "./model-channel";
 
 test("built-in protocol options retain both settings panels' labels and order", () => {
     assert.deepEqual(modelChannelProtocolOptions, [
         { label: "OpenAI", value: "openai" },
         { label: "Gemini", value: "gemini" },
         { label: "Grok2API", value: "grok2api" },
-        { label: "MiniMax & METASO", value: "minimax" },
+        { label: "MiniMax", value: "minimax" },
         { label: "APIMart", value: "apimart" },
         { label: "TokenDance", value: "tokendance" },
         { label: "RunningHub", value: "runninghub" },
@@ -33,11 +33,6 @@ test("built-in protocols retain all existing default URLs and API Key links", ()
         kie: "https://api.kie.ai/api",
         mimo: "https://api.xiaomimimo.com",
         tokendance: "https://tokendance.space/gateway",
-    });
-    assert.deepEqual(modelChannelApiKeyUrls, {
-        minimax: "https://metaso.cn/minimax-h3/?s=tt",
-        apimart: "https://apimart.ai/register?aff=fWMrEv",
-        mimo: "https://platform.xiaomimimo.com/?ref=JFZQR2",
     });
 });
 

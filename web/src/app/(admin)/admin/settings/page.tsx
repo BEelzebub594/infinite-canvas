@@ -3,7 +3,7 @@
 import { CheckCircleOutlined, DeleteOutlined, FormatPainterOutlined, LoadingOutlined, PlusOutlined, ReloadOutlined, SaveOutlined } from "@ant-design/icons";
 import { json } from "@codemirror/lang-json";
 import { App, Button, Col, Flex, Form, Input, InputNumber, Modal, Popconfirm, Row, Segmented, Select, Space, Switch, Table, Tag, Typography } from "antd";
-import { Code2, Database, ExternalLink, FileText, Plus, RefreshCw, ScrollText, ShieldCheck, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { Code2, Database, FileText, Plus, RefreshCw, ScrollText, ShieldCheck, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { nanoid } from "nanoid";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
@@ -14,7 +14,7 @@ import { ChannelPresetPicker } from "@/components/channel-preset-picker";
 import { videoResolutionOptions } from "@/components/video-settings-panel";
 import type { WorkflowChannelSettings } from "@/components/workflow/workflow-channel-pane";
 import { useAutoDLWorkflowNames } from "@/hooks/use-autodl-workflow";
-import { isWorkflowProtocol, modelChannelApiKeyUrls, modelChannelDefaultBaseUrls, modelChannelProtocolOptions, presetChannelCards } from "@/lib/model-channel";
+import { isWorkflowProtocol, modelChannelDefaultBaseUrls, modelChannelProtocolOptions, presetChannelCards } from "@/lib/model-channel";
 import { startTokenDanceOAuth } from "@/lib/tokendance-oauth";
 import { fetchAdminSettings, fetchChannelModels, measureAdminStorageProvider, saveAdminSettings, testChannelModel, type AdminModelChannel, type AdminModelCost, type AdminSettings, type AdminStorageProvider } from "@/services/api/admin";
 import { clearStorageConfigCache as clearMediaStorageConfigCache } from "@/services/file-storage";
@@ -106,9 +106,6 @@ export default function AdminSettingsPage() {
         return index >= 0 ? { channel: savedChannels[index], index } : null;
     };
     const activeMatchedSaved = activeChannel ? findMatchedSavedChannel(activeChannel) : null;
-    const activeBaseUrl = normalizeBaseUrl(activeChannel?.baseUrl);
-    const activeApiKeyUrl = presetChannelCards.find((preset) => preset.protocol === activeChannel?.protocol && preset.baseUrl && preset.baseUrl === activeBaseUrl)?.apiKeyUrl
-        || (activeChannel ? modelChannelApiKeyUrls[activeChannel.protocol] : undefined);
     const modelLabel = useAutoDLWorkflowNames(channels);
     const publicModelLabel = (model: string) => modelLabel(model, channels.find((channel) => channel.protocol === "autodl" && channel.models.includes(model)));
     const channelModels = useMemo(() => collectChannelModels(channels), [channels]);
@@ -580,10 +577,6 @@ export default function AdminSettingsPage() {
                                                         <Button onClick={() => openTestDialog(activeChannelIndex)}>测试</Button>
                                                         {activeChannel.protocol === "tokendance" ? (
                                                             <Button onClick={loginTokenDance}>TokenDance 登录</Button>
-                                                        ) : activeApiKeyUrl ? (
-                                                            <Button icon={<ExternalLink className="size-3.5" />} href={activeApiKeyUrl} target="_blank">
-                                                                获取 Key
-                                                            </Button>
                                                         ) : null}
                                                         <Popconfirm title="确认删除该渠道？" onConfirm={removeActiveChannel}>
                                                             <Button danger icon={<Trash2 className="size-3.5" />} />
